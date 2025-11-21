@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skyforge Aerospace | Ascend Beyond</title>
+    <style>
+        /* --- RESET & BASICS --- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Rajdhani', 'Segoe UI', sans-serif; /* Tech font feel */
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;500;700&family=Syncopate:wght@400;700&display=swap');
+
+        body {
+            background-color: #020204;
+            color: #ffffff;
+            overflow-x: hidden;
+            line-height: 1.6;
+            cursor: crosshair; /* Pilot feel */
+        }
+
+        /* --- HUD GRID OVERLAY --- */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(rgba(0, 225, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 225, 255, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Vignette for cockpit feel */
+        body::after {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, transparent 60%, rgba(0,0,0,0.8) 100%);
+            z-index: 11;
+            pointer-events: none;
+        }
+
+        a { text-decoration: none; color: inherit; transition: 0.4s ease; }
+        ul { list-style: none; }
+
+        /* --- VARIABLES --- */
+        :root {
+            --primary: #00e1ff; /* Cyan */
+            --bronze: #ffae00; /* Tech Bronze/Amber */
+            --secondary: #ffffff; /* White */
+            --accent: #2d5dff; /* Royal Blue */
+            --glass: rgba(20, 25, 40, 0.6);
+            --border: rgba(255, 255, 255, 0.15);
+        }
+
+        /* --- CANVAS --- */
+        #bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            background: radial-gradient(circle at 50% 80%, #101825 0%, #000000 80%);
+        }
+
+        /* --- HUD CORNERS --- */
+        .hud-corner {
+            position: fixed;
+            width: 50px;
+            height: 50px;
+            border: 2px solid rgba(0, 225, 255, 0.3);
+            z-index: 12;
+            pointer-events: none;
+        }
+        .top-left { top: 30px; left: 30px; border-bottom: 0; border-right: 0; }
+        .top-right { top: 30px; right: 30px; border-bottom: 0; border-left: 0; }
+        .bottom-left { bottom: 30px; left: 30px; border-top: 0; border-right: 0; }
+        .bottom-right { bottom: 30px; right: 30px; border-top: 0; border-left: 0; }
+
+        /* --- NAVIGATION --- */
+        nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 25px 60px;
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+            border-bottom: 1px solid rgba(0, 225, 255, 0.1);
+        }
+
+        .logo {
+            font-family: 'Syncopate', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-shadow: 0 0 10px rgba(0, 225, 255, 0.5);
+        }
+
+        .logo span { color: var(--primary); }
+
+        .nav-links {
+            display: flex;
+            gap: 50px;
+        }
+
+        .nav-links a {
+            font-size: 0.9rem;
+            font-weight: 500;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.7);
+            position: relative;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0%;
+            height: 1px;
+            background: var(--primary);
+            transition: 0.3s;
+        }
+
+        .nav-links a:hover { color: #fff; }
+        .nav-links a:hover::after { width: 100%; }
+
+        .btn-main {
+            padding: 10px 30px;
+            background: rgba(0, 225, 255, 0.05);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-main:hover {
+            background: var(--primary);
+            color: #000;
+            box-shadow: 0 0 20px rgba(0, 225, 255, 0.4);
+        }
+
+        /* --- HERO SECTION --- */
+        .hero {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 0 10%;
+            position: relative;
+        }
+
+        .hero-content {
+            max-width: 700px;
+            z-index: 20;
+        }
+
+        .tagline {
+            display: inline-block;
+            padding: 5px 15px;
+            border-left: 3px solid var(--bronze);
+            font-size: 0.8rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 25px;
+            background: linear-gradient(90deg, rgba(255, 174, 0, 0.1), transparent);
+            color: var(--bronze);
+        }
+
+        .hero h1 {
+            font-size: 5.5rem;
+            line-height: 0.9;
+            font-family: 'Syncopate', sans-serif;
+            text-transform: uppercase;
+            margin-bottom: 25px;
+            color: #fff;
+            text-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .hero p {
+            font-size: 1.1rem;
+            color: #b0c4de;
+            margin-bottom: 40px;
+            font-weight: 300;
+            max-width: 500px;
+            border-left: 1px solid rgba(255,255,255,0.2);
+            padding-left: 20px;
+        }
+
+        /* --- SIDE UI (Dynamic HUD) --- */
+        .side-ui {
+            position: absolute;
+            right: 50px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            text-align: right;
+            z-index: 20;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 20px;
+            border-right: 2px solid var(--primary);
+            backdrop-filter: blur(4px);
+        }
+
+        .ui-item label {
+            display: block;
+            font-size: 0.65rem;
+            color: var(--primary);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .ui-item .data-value {
+            font-size: 2rem;
+            font-family: 'Rajdhani', monospace;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(0, 225, 255, 0.3);
+        }
+
+        /* RADAR ANIMATION */
+        .radar-container {
+            width: 100px;
+            height: 100px;
+            border: 1px solid rgba(0, 225, 255, 0.3);
+            border-radius: 50%;
+            position: relative;
+            align-self: flex-end;
+            background: radial-gradient(circle, rgba(0, 225, 255, 0.1) 0%, transparent 70%);
+            overflow: hidden;
+        }
+
+        .radar-sweep {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 50%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary));
+            transform-origin: 0 0;
+            animation: radarSpin 2s infinite linear;
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        @keyframes radarSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .radar-blip {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--bronze);
+            border-radius: 50%;
+            box-shadow: 0 0 5px var(--bronze);
+            animation: blink 2s infinite;
+        }
+
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        /* --- SECTIONS --- */
+        .section {
+            padding: 100px 10%;
+            background: rgba(5, 8, 12, 0.9);
+            border-top: 1px solid rgba(0, 225, 255, 0.1);
+            position: relative;
+            z-index: 15;
+        }
+
+        .section-title {
+            font-family: 'Syncopate', sans-serif;
+            font-size: 2.5rem;
+            margin-bottom: 60px;
+            text-transform: uppercase;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 50px;
+            height: 2px;
+            background: var(--primary);
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .feature-card {
+            background: linear-gradient(145deg, rgba(255,255,255,0.03), rgba(0,0,0,0.5));
+            border: 1px solid var(--border);
+            padding: 40px;
+            transition: 0.4s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 3px;
+            height: 0%;
+            background: var(--primary);
+            transition: 0.4s;
+        }
+
+        .feature-card:hover {
+            background: rgba(0, 225, 255, 0.03);
+            transform: translateY(-5px);
+        }
+
+        .feature-card:hover::before { height: 100%; }
+
+        .feature-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #fff;
+            font-weight: 500;
+            font-family: 'Syncopate', sans-serif;
+            font-size: 1.1rem;
+        }
+
+        .feature-card p {
+            color: #889abf;
+            font-size: 0.95rem;
+            line-height: 1.7;
+        }
+
+        .card-icon {
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: bold;
+            font-size: 3rem;
+            color: rgba(255,255,255,0.1);
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        /* --- FOUNDER SECTION --- */
+        .founder-card {
+            background: rgba(0,0,0,0.6);
+            border: 1px solid var(--border);
+            padding: 40px;
+            display: flex;
+            gap: 50px;
+            align-items: center;
+            flex-wrap: wrap;
+            border-left: 4px solid var(--bronze);
+        }
+
+        .founder-img-box {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: #0a0a0a;
+            border: 2px solid var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: 0 0 30px rgba(0, 225, 255, 0.1);
+        }
+
+        /* Animated ring around founder */
+        .founder-img-box::after {
+            content: '';
+            position: absolute;
+            top: -10px; left: -10px; right: -10px; bottom: -10px;
+            border-radius: 50%;
+            border: 1px dashed var(--bronze);
+            animation: spinSlow 10s linear infinite;
+        }
+
+        @keyframes spinSlow { 100% { transform: rotate(360deg); } }
+
+        .founder-initials {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--primary);
+            font-family: 'Syncopate', sans-serif;
+        }
+
+        .founder-info { flex: 1; min-width: 300px; }
+        
+        .founder-name {
+            font-size: 2.5rem;
+            color: #fff;
+            font-family: 'Rajdhani', sans-serif;
+            font-weight: 700;
+        }
+
+        .founder-role {
+            display: inline-block;
+            background: rgba(255, 174, 0, 0.1);
+            color: var(--bronze);
+            padding: 5px 10px;
+            font-size: 0.7rem;
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            border: 1px solid rgba(255, 174, 0, 0.3);
+        }
+
+        /* --- FOOTER --- */
+        footer {
+            padding: 50px 10%;
+            background: #000;
+            border-top: 1px solid #222;
+            display: flex;
+            justify-content: space-between;
+            color: #444;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            position: relative;
+            z-index: 15;
+        }
+
+        /* Responsive */
+        @media(max-width: 768px) {
+            .hero h1 { font-size: 3.2rem; }
+            .nav-links { display: none; }
+            nav { padding: 20px; }
+            .side-ui { display: none; }
+            .founder-card { flex-direction: column; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BACKGROUND & HUD -->
+    <canvas id="bgCanvas"></canvas>
+    <div class="hud-corner top-left"></div>
+    <div class="hud-corner top-right"></div>
+    <div class="hud-corner bottom-left"></div>
+    <div class="hud-corner bottom-right"></div>
+
+    <nav>
+        <div class="logo">
+            SKYFORGE <span>AEROSPACE</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="#fleet">Fleet</a></li>
+            <li><a href="#innovation">Innovation</a></li>
+            <li><a href="#founder">Founder</a></li>
+        </ul>
+        <a href="#" class="btn-main">SYSTEM LOGIN</a>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="hero-content">
+            <div class="tagline">Mission Status: Active</div>
+            <h1>Ascend<br>Beyond</h1>
+            <p>Pioneering the next era of autonomous drone swarms, hypersonic transport, and orbital logistics. We don't just fly; we transcend the atmosphere.</p>
+            <a href="#innovation" class="btn-main">Initiate Launch</a>
+        </div>
+
+        <!-- Side Data Display (Dynamic HUD) -->
+        <div class="side-ui">
+            <div class="radar-container">
+                <div class="radar-sweep"></div>
+                <div class="radar-blip" style="top: 30%; left: 60%;"></div>
+                <div class="radar-blip" style="top: 70%; left: 40%; animation-delay: 1s;"></div>
+            </div>
+            
+            <div class="ui-item">
+                <label>Altitude (FT)</label>
+                <span class="data-value" id="hud-alt">240,000</span>
+            </div>
+            <div class="ui-item">
+                <label>Velocity (MACH)</label>
+                <span class="data-value" id="hud-vel">12.00</span>
+            </div>
+            <div class="ui-item">
+                <label>Escort Wing</label>
+                <span style="color: var(--bronze); font-family: 'Syncopate'; font-size: 1rem;">LOCKED</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Innovation Section -->
+    <section id="innovation" class="section">
+        <h2 class="section-title">Engineering Tomorrow</h2>
+        <div class="card-grid">
+            <div class="feature-card">
+                <div class="card-icon">01</div>
+                <h3>Autonomous Swarms</h3>
+                <p>AI-driven bronze-class drone fleets capable of coordinated surveillance, defense, and logistics in hostile environments.</p>
+            </div>
+            <div class="feature-card">
+                <div class="card-icon">02</div>
+                <h3>Hypersonic Travel</h3>
+                <p>Connecting New York to Tokyo in under 90 minutes using advanced scramjet propulsion technology.</p>
+            </div>
+            <div class="feature-card">
+                <div class="card-icon">03</div>
+                <h3>Deep Space Comms</h3>
+                <p>High-bandwidth laser telemetry networks ensuring zero-latency connection for deep space exploration.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Founder Section -->
+    <section id="founder" class="section">
+        <h2 class="section-title">Meet the Founder</h2>
+        <div class="founder-card">
+            <div class="founder-img-box">
+                <div class="founder-initials">RR</div>
+            </div>
+            <div class="founder-info">
+                <h3 class="founder-name">Reddy Rahul Saddala</h3>
+                <span class="founder-role">CFD & Aerodynamics Enthusiast | NITK Surathkal</span>
+                <p class="founder-bio">
+                    Rahul is a passionate mechanical engineering student from NITK Surathkal with a deep-rooted expertise in Computational Fluid Dynamics and Aerodynamics. His journey is marked by hands-on experience, from contributing to the aerodynamics subsystem for a Formula Student Electric Vehicle to conducting research on blended wing body aircraft at the prestigious National Aerospace Laboratories.
+                </p>
+                <p class="founder-bio">
+                    Skyforge Aerospace was born from his vision to bridge the gap between complex academic theory and practical industry application, making high-level CFD knowledge accessible to students and professionals alike.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div>&copy; 2025 Skyforge Aerospace</div>
+        <div>Ad Astra Per Aspera</div>
+    </footer>
+
+    <script>
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let particles = [];
+        let clouds = [];
+        let ship;
+        let drones = [];
+        const particleCount = 100;
+
+        // HUD Elements
+        const altDisplay = document.getElementById('hud-alt');
+        const velDisplay = document.getElementById('hud-vel');
+        let altitude = 240000;
+        let velocity = 12.00;
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // --- CLOUDS (Atmospheric Depth) ---
+        class Cloud {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height + Math.random() * 500;
+                this.speed = Math.random() * 8 + 5; // Fast moving
+                this.size = Math.random() * 100 + 50;
+                this.opacity = Math.random() * 0.1 + 0.05;
+            }
+            update() {
+                this.y -= this.speed;
+                if(this.y < -200) {
+                    this.y = canvas.height + 200;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+            draw() {
+                ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+                ctx.fill();
+            }
+        }
+
+        // --- Stars ---
+        class Star {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 1.5;
+                this.speed = Math.random() * 0.5 + 0.2;
+                this.opacity = Math.random();
+            }
+            update() {
+                this.y += this.speed;
+                if (this.y > canvas.height) {
+                    this.y = 0;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+            draw() {
+                ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // --- Ion Trail Particles ---
+        class TrailParticle {
+            constructor(x, y, spread, color) {
+                this.x = x + (Math.random() - 0.5) * spread;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 1;
+                this.vy = Math.random() * 3 + 2; 
+                this.life = 1.0;
+                this.decay = Math.random() * 0.05 + 0.02;
+                this.color = color || '#00e1ff';
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life -= this.decay;
+            }
+            draw() {
+                ctx.globalAlpha = Math.max(0, this.life);
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 1.5, 0, Math.PI*2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // --- Drone Class (Escort Wingmen) ---
+        class Drone {
+            constructor(isLeft) {
+                this.isLeft = isLeft;
+                this.reset();
+                this.trail = [];
+            }
+
+            reset() {
+                this.centerX = canvas.width / 2;
+                this.offsetX = this.isLeft ? -90 : 90;
+                this.x = this.centerX + this.offsetX;
+                this.y = canvas.height + 280;
+                this.vy = 0;
+                this.acc = 0.04;
+                this.maxSpeed = 6;
+            }
+
+            update() {
+                this.vy += this.acc;
+                if (this.vy > this.maxSpeed) this.vy = this.maxSpeed;
+                this.y -= this.vy;
+                this.x = (canvas.width / 2) + this.offsetX;
+
+                this.trail.push(new TrailParticle(this.x, this.y + 20, 4, '#ffae00'));
+
+                for(let i=this.trail.length-1; i>=0; i--) {
+                    this.trail[i].update();
+                    if(this.trail[i].life <= 0) this.trail.splice(i, 1);
+                }
+
+                if (this.y < -200) this.reset();
+            }
+
+            draw() {
+                this.trail.forEach(p => p.draw());
+
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                
+                // Drone Shape
+                ctx.fillStyle = '#cd7f32';
+                ctx.beginPath();
+                ctx.moveTo(0, -25);
+                ctx.lineTo(-20, 15);
+                ctx.lineTo(0, 5);
+                ctx.lineTo(20, 15);
+                ctx.closePath();
+                ctx.fill();
+
+                // Detail
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.moveTo(0, -15);
+                ctx.lineTo(-4, -5);
+                ctx.lineTo(4, -5);
+                ctx.closePath();
+                ctx.fill();
+
+                // Engine
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = '#ffae00';
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(0, 10, 3, 0, Math.PI*2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                ctx.restore();
+            }
+        }
+
+        // --- Spaceplane Class ---
+        class Spaceplane {
+            constructor() {
+                this.reset();
+                this.trail = [];
+            }
+
+            reset() {
+                this.x = canvas.width / 2;
+                this.y = canvas.height + 200;
+                this.vy = 0;
+                this.acc = 0.04;
+                this.maxSpeed = 6;
+            }
+
+            update() {
+                this.vy += this.acc;
+                if (this.vy > this.maxSpeed) this.vy = this.maxSpeed;
+                this.y -= this.vy;
+                this.x = canvas.width / 2;
+
+                for(let i=0; i<5; i++) {
+                    this.trail.push(new TrailParticle(this.x - 20, this.y + 60, 10, '#00e1ff'));
+                    this.trail.push(new TrailParticle(this.x + 20, this.y + 60, 10, '#00e1ff'));
+                }
+
+                for(let i=this.trail.length-1; i>=0; i--) {
+                    this.trail[i].update();
+                    if(this.trail[i].life <= 0) this.trail.splice(i, 1);
+                }
+
+                if (this.y < -200) this.reset();
+            }
+
+            draw() {
+                this.trail.forEach(p => p.draw());
+
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                // Fuselage
+                ctx.fillStyle = '#e0e0e0'; 
+                ctx.beginPath();
+                ctx.moveTo(0, -60); 
+                ctx.lineTo(-40, 40); 
+                ctx.lineTo(0, 20); 
+                ctx.lineTo(40, 40); 
+                ctx.closePath();
+                ctx.fill();
+
+                // Ridge
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.moveTo(0, -60);
+                ctx.lineTo(-10, 40);
+                ctx.lineTo(0, 20);
+                ctx.lineTo(10, 40);
+                ctx.closePath();
+                ctx.fill();
+
+                // Cockpit
+                ctx.fillStyle = '#111';
+                ctx.beginPath();
+                ctx.moveTo(0, -40);
+                ctx.lineTo(-5, -20);
+                ctx.lineTo(5, -20);
+                ctx.closePath();
+                ctx.fill();
+
+                // Engines
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = '#00e1ff';
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(-20, 40, 4, 0, Math.PI*2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(20, 40, 4, 0, Math.PI*2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                ctx.restore();
+            }
+        }
+
+        function init() {
+            particles = [];
+            clouds = [];
+            drones = [];
+            
+            for(let i=0; i<particleCount; i++) particles.push(new Star());
+            for(let i=0; i<5; i++) clouds.push(new Cloud()); // Add clouds
+            
+            drones.push(new Drone(true));
+            drones.push(new Drone(false));
+            ship = new Spaceplane();
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Background
+            particles.forEach(p => { p.update(); p.draw(); });
+            clouds.forEach(c => { c.update(); c.draw(); }); // Draw clouds
+
+            // Draw Ships
+            drones.forEach(d => { d.update(); d.draw(); });
+            ship.update();
+            ship.draw();
+
+            // Update HUD Telemetry (Simulate fluctuation)
+            altitude += (Math.random() * 50);
+            velocity += (Math.random() * 0.01 - 0.005);
+            
+            altDisplay.innerText = Math.floor(altitude).toLocaleString();
+            velDisplay.innerText = velocity.toFixed(2);
+
+            requestAnimationFrame(animate);
+        }
+
+        init();
+        animate();
+    </script>
+</body>
+</html>
